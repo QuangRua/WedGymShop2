@@ -1,0 +1,224 @@
+@model GYM_MANAGEMENT_SYSTEM.ViewModels.MockPaymentCheckoutViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thanh toán VNPay QR - Mock Sandbox</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 26px 16px;
+            color: #172033;
+            background: #f1f4f8;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .payment-shell {
+            width: min(970px, 100%);
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 4px 18px rgba(27, 44, 78, .13);
+        }
+        .vnpay-header {
+            min-height: 108px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid #e2e7ef;
+        }
+        .vnpay-brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark { position: relative; width: 55px; height: 42px; transform: rotate(45deg); }
+        .brand-mark::before, .brand-mark::after {
+            content: '';
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 5px;
+        }
+        .brand-mark::before { left: 0; top: 0; background: #075ca8; }
+        .brand-mark::after { right: 0; bottom: 0; background: #e60028; border: 3px solid #fff; }
+        .brand-copy { line-height: .9; }
+        .brand-copy small { display: block; color: #1675ba; font-weight: 700; font-size: 10px; letter-spacing: .5px; }
+        .brand-copy strong { color: #e0002a; font-size: 28px; font-style: italic; }
+        .brand-copy em { color: #075ca8; font-size: 15px; font-style: normal; font-weight: 800; }
+
+        .sandbox-strip {
+            padding: 8px 16px;
+            text-align: center;
+            color: #8a5a00;
+            background: #fff5d8;
+            border-bottom: 1px solid #f4dda0;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .payment-content {
+            display: grid;
+            grid-template-columns: minmax(300px, 1fr) minmax(280px, 390px);
+            gap: 46px;
+            padding: 42px 70px 50px;
+        }
+        .qr-column { text-align: center; }
+        .qr-column h1 { margin: 0 0 8px; color: #1b2b4b; font-size: 25px; }
+        .qr-column > p { margin: 0 0 18px; color: #67748b; font-size: 15px; }
+        .qr-frame {
+            width: 286px;
+            height: 286px;
+            margin: 0 auto;
+            padding: 13px;
+            border: 2px solid #dfe5ee;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 4px 16px rgba(20, 54, 100, .08);
+        }
+        .qr-frame img { width: 100%; height: 100%; display: block; }
+        .waiting {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 17px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #966600;
+            background: #fff6d9;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .pulse { width: 9px; height: 9px; border-radius: 50%; background: #f5a000; animation: pulse 1.4s infinite; }
+        @@keyframes pulse { 50% { opacity: .25; } }
+
+        .order-card {
+            align-self: center;
+            overflow: hidden;
+            border: 1px solid #e1e6ee;
+            border-radius: 10px;
+            background: #f7f9fc;
+        }
+        .order-title { padding: 18px 22px; color: #fff; background: #075ca8; font-size: 18px; font-weight: 700; }
+        .order-body { padding: 8px 22px; }
+        .info-row { display: flex; justify-content: space-between; gap: 18px; padding: 15px 0; border-bottom: 1px solid #e2e7ef; }
+        .info-row:last-child { border-bottom: 0; }
+        .info-label { color: #718096; }
+        .info-value { text-align: right; color: #172033; font-weight: 700; }
+        .amount { color: #d71920; font-size: 21px; }
+        .countdown { color: #075ca8; }
+        .help-link { margin-top: 15px; color: #65738a; font-size: 12px; }
+        .help-link summary { cursor: pointer; }
+        .help-link a { display: block; margin-top: 6px; color: #075ca8; word-break: break-all; }
+        .payment-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 22px 35px;
+            color: #64748b;
+            border-top: 1px solid #e2e7ef;
+            font-size: 13px;
+        }
+        .payment-footer strong { color: #075ca8; }
+        @@media (max-width: 760px) {
+            body { padding: 0; background: #fff; }
+            .payment-shell { border-radius: 0; box-shadow: none; }
+            .vnpay-header { min-height: 88px; }
+            .payment-content { grid-template-columns: 1fr; gap: 28px; padding: 28px 18px; }
+            .order-card { width: min(390px, 100%); margin: 0 auto; }
+            .qr-frame { width: min(270px, 82vw); height: min(270px, 82vw); }
+            .payment-footer { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <main class="payment-shell">
+        <header class="vnpay-header">
+            <div class="vnpay-brand" aria-label="VNPay QR">
+                <span class="brand-mark"></span>
+                <span class="brand-copy"><small>CỔNG THANH TOÁN</small><strong>VNPAY</strong><em>QR</em></span>
+            </div>
+        </header>
+        <div class="sandbox-strip">MOCK SANDBOX · Giao dịch mô phỏng, không chuyển tiền thật</div>
+
+        <section class="payment-content">
+            <div class="qr-column">
+                <h1>Quét mã QR để thanh toán</h1>
+                <p>Dùng camera hoặc ứng dụng ngân hàng trên điện thoại</p>
+                <div class="qr-frame">
+                    <img src="@Model.QrDataUri" alt="Mã QR xác nhận thanh toán" />
+                </div>
+                <div class="waiting" id="paymentStatus"><span class="pulse"></span>Đang chờ thanh toán</div>
+                <form asp-action="MockCancel" asp-route-paymentId="@Model.Payment.Id" method="post" class="mt-3"
+                      onsubmit="return confirm('Hủy giao dịch này? Mã QR sẽ hết hiệu lực.');">
+                    <button type="submit" style="padding:9px 20px;border:1px solid #d71920;border-radius:8px;background:#fff;color:#d71920;font-weight:700;cursor:pointer;">✕ Hủy giao dịch QR</button>
+                </form>
+                <details class="help-link">
+                    <summary>Không quét được mã QR?</summary>
+                    <a href="@Model.ConfirmationUrl" target="_blank">@Model.ConfirmationUrl</a>
+                </details>
+            </div>
+
+            <aside class="order-card">
+                <div class="order-title">Thông tin giao dịch</div>
+                <div class="order-body">
+                    <div class="info-row"><span class="info-label">Nhà cung cấp</span><span class="info-value">IronFit Gym</span></div>
+                    <div class="info-row"><span class="info-label">Mã giao dịch</span><span class="info-value">#@Model.Payment.Id</span></div>
+                    <div class="info-row"><span class="info-label">Mã gói tập</span><span class="info-value">#@Model.Payment.MembershipId</span></div>
+                    <div class="info-row"><span class="info-label">Số tiền</span><span class="info-value amount">@Model.Payment.Amount.ToString("N0") ₫</span></div>
+                    <div class="info-row"><span class="info-label">Thời gian còn lại</span><span class="info-value countdown" id="countdown">15:00</span></div>
+                </div>
+            </aside>
+        </section>
+
+        <footer class="payment-footer">
+            <span>Hỗ trợ: <strong>IronFit Gym</strong></span>
+            <span>Thanh toán an toàn · QR được bảo vệ bằng token 15 phút</span>
+        </footer>
+    </main>
+
+    <script>
+        (() => {
+            const status = document.getElementById('paymentStatus');
+            const countdown = document.getElementById('countdown');
+            const statusUrl = '@Url.Action("MockStatus", "Payment", new { paymentId = Model.Payment.Id })';
+            let seconds = 15 * 60;
+
+            const countdownTimer = setInterval(() => {
+                seconds = Math.max(0, seconds - 1);
+                const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const remainder = String(seconds % 60).padStart(2, '0');
+                countdown.textContent = `${minutes}:${remainder}`;
+                if (seconds === 0) clearInterval(countdownTimer);
+            }, 1000);
+
+            const statusTimer = setInterval(async () => {
+                try {
+                    const response = await fetch(statusUrl, { cache: 'no-store' });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.status === 'Pending') return;
+
+                    clearInterval(statusTimer);
+                    clearInterval(countdownTimer);
+                    const succeeded = data.status === 'Success';
+                    const cancelled = data.status === 'Cancelled';
+                    status.style.background = succeeded ? '#dcfce7' : '#fee2e2';
+                    status.style.color = succeeded ? '#15803d' : '#b91c1c';
+                    status.innerHTML = succeeded ? '✓ Thanh toán thành công'
+                        : cancelled ? '✕ Giao dịch đã hủy' : '✕ Thanh toán thất bại';
+                    setTimeout(() => window.location.href = '@Url.Action("Index", "Payment")', 1800);
+                } catch { }
+            }, 2000);
+
+            window.addEventListener('beforeunload', () => {
+                clearInterval(statusTimer);
+                clearInterval(countdownTimer);
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+.vs/
+0.13.0/
+.ngrok/
+TestResults/
+**/bin/
+**/obj/
+*.user
+*.log

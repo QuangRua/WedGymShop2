@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Giám sát chính bản thân Prometheus
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Giám sát ứng dụng Web Gym Management
+  - job_name: "gym-web-app"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["gym-web:8080"]
+

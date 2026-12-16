@@ -1,0 +1,130 @@
+@model GYM_MANAGEMENT_SYSTEM.ViewModels.CustomerManagementViewModel
+@{
+    ViewData["Title"] = "Quản lý khách hàng";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="fitness-title">👥 Khách hàng</h1>
+            <p class="text-muted mb-0">Quản lý tài khoản, gói tập và hồ sơ khuôn mặt khách hàng</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Create" class="btn btn-fitness-primary"><i class="fas fa-user-plus me-2"></i>Thêm khách hàng</a>
+            <a asp-controller="FaceProfile" asp-action="AdminRegister" class="btn btn-fitness-secondary"><i class="fas fa-id-badge me-2"></i>Đăng ký khuôn mặt</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]</div> }
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4 col-md-6">
+            <div class="card-fitness h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="auth-icon"><i class="fas fa-users"></i></div>
+                <div><div class="text-muted small">Tổng khách hàng</div><div class="fs-3 fw-bold text-white">@Model.TotalCustomers</div></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+            <div class="card-fitness h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="auth-icon"><i class="fas fa-dumbbell"></i></div>
+                <div><div class="text-muted small">Gói tập hoạt động</div><div class="fs-3 fw-bold text-white">@Model.ActiveMemberships</div></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+            <div class="card-fitness h-100"><div class="card-body d-flex align-items-center gap-3">
+                <div class="auth-icon"><i class="fas fa-camera"></i></div>
+                <div><div class="text-muted small">Đã đăng ký khuôn mặt</div><div class="fs-3 fw-bold text-white">@Model.FaceProfiles</div></div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card-fitness mb-4">
+        <div class="card-body py-3">
+            <div class="input-group">
+                <span class="input-group-text bg-transparent border-secondary text-muted"><i class="fas fa-search"></i></span>
+                <input id="customerSearch" type="search" class="form-control bg-transparent border-secondary text-white"
+                       placeholder="Tìm theo tên, email, số điện thoại hoặc gói tập..." />
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Customers.Any())
+    {
+        <div class="row g-4" id="customerGrid">
+            @foreach (var customer in Model.Customers)
+            {
+                <div class="col-lg-4 col-md-6 customer-card">
+                    <div class="card-fitness h-100">
+                        <div class="card-body text-center">
+                            <div class="auth-icon" style="width:72px;height:72px;margin:0 auto;">
+                                <i class="fas fa-user" style="font-size:2rem;"></i>
+                            </div>
+                            <h5 class="text-white mt-3 mb-1">@customer.FullName</h5>
+                            <p class="text-muted small mb-2">@customer.Email</p>
+                            <span class="badge-fitness @(customer.MembershipStatus == "Active" && !customer.IsLocked ? "green" : "red") mb-3">
+                                @(customer.IsLocked ? "Đã khóa" : customer.MembershipStatus == "Active" ? "Đang hoạt động" : customer.MembershipStatus == "Expired" ? "Đã hết hạn" : customer.MembershipStatus == "Cancelled" ? "Đã hủy" : "Chưa hoạt động")
+                            </span>
+
+                            <div class="text-start mt-3 small">
+                                <div class="d-flex justify-content-between gap-2 py-2 border-bottom border-secondary">
+                                    <span class="text-muted"><i class="fas fa-phone me-2"></i>Điện thoại</span>
+                                    <span class="text-white">@customer.PhoneNumber</span>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2 py-2 border-bottom border-secondary">
+                                    <span class="text-muted"><i class="fas fa-dumbbell me-2"></i>Gói tập</span>
+                                    <span class="text-white text-end">@customer.MembershipPackage</span>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2 py-2">
+                                    <span class="text-muted"><i class="fas fa-camera me-2"></i>Khuôn mặt</span>
+                                    <span class="@(customer.HasFaceProfile ? "text-success" : "text-muted")">
+                                        @(customer.HasFaceProfile ? "Đã đăng ký" : "Chưa đăng ký")
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 justify-content-center mt-3 flex-wrap">
+                                <a asp-action="Edit" asp-route-id="@customer.UserId" class="btn btn-sm btn-fitness-secondary"><i class="fas fa-edit me-1"></i>Sửa</a>
+                                <a asp-controller="FaceProfile" asp-action="AdminRegister" class="btn btn-sm btn-fitness-secondary">
+                                    <i class="fas fa-id-badge me-1"></i>Khuôn mặt
+                                </a>
+                                @if (!customer.IsLocked && customer.MembershipId.HasValue && customer.MembershipStatus == "Expired")
+                                {
+                                    <form asp-action="Renew" method="post"><input type="hidden" name="membershipId" value="@customer.MembershipId" /><button class="btn btn-sm btn-fitness-primary" type="submit"><i class="fas fa-sync me-1"></i>Gia hạn</button></form>
+                                }
+                                @if (!customer.IsLocked && customer.MembershipId.HasValue && customer.MembershipStatus == "Active")
+                                {
+                                    <form asp-action="Cancel" method="post" onsubmit="return confirm('Hủy gói và vô hiệu hóa khuôn mặt khách hàng này?');"><input type="hidden" name="membershipId" value="@customer.MembershipId" /><button class="btn btn-sm btn-fitness-secondary" style="color:var(--gym-danger)" type="submit"><i class="fas fa-ban me-1"></i>Hủy gói</button></form>
+                                }
+                                @if (!customer.IsLocked)
+                                {
+                                    <form asp-action="Disable" method="post" onsubmit="return confirm('Khóa tài khoản, hủy gói và xóa khuôn mặt? Dữ liệu lịch sử vẫn được giữ lại.');"><input type="hidden" name="id" value="@customer.UserId" /><button class="btn btn-sm btn-fitness-secondary" style="color:var(--gym-danger)" type="submit"><i class="fas fa-trash me-1"></i>Xóa/Khóa</button></form>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card-fitness">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-users mb-3" style="font-size:2.5rem;color:var(--gym-border)"></i>
+                <p class="text-muted mb-0">Chưa có khách hàng nào.</p>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('customerSearch').addEventListener('input', event => {
+            const keyword = event.target.value.trim().toLocaleLowerCase('vi');
+            document.querySelectorAll('.customer-card').forEach(card => {
+                card.hidden = !card.textContent.toLocaleLowerCase('vi').includes(keyword);
+            });
+        });
+    </script>
+}

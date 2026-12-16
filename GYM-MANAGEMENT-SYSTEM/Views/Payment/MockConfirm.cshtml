@@ -1,0 +1,129 @@
+@model GYM_MANAGEMENT_SYSTEM.ViewModels.MockPaymentConfirmViewModel
+
+@{
+    Layout = null;
+    var completed = ViewBag.Completed == true;
+    var succeeded = ViewBag.Succeeded == true;
+    var status = Model.Payment.Status;
+    var isPending = status == "Pending";
+    var vnNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows() ? "SE Asia Standard Time" : "Asia/Ho_Chi_Minh"));
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="theme-color" content="#075ca8" />
+    <title>Xác nhận chuyển tiền</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; min-height: 100vh; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #eef2f7; color: #172033; }
+        .app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: #eef2f7; }
+        .topbar { background: linear-gradient(135deg, #075ca8, #0a7bd6); color: #fff; padding: 18px 20px 70px; text-align: center; }
+        .topbar small { display: block; opacity: .85; font-size: 12px; letter-spacing: .6px; }
+        .topbar h1 { margin: 4px 0 0; font-size: 19px; }
+        .card { margin: -52px 16px 0; background: #fff; border-radius: 16px; box-shadow: 0 6px 20px rgba(20, 54, 100, .13); overflow: hidden; }
+        .amount-box { text-align: center; padding: 24px 16px 18px; border-bottom: 1px dashed #dde3ec; }
+        .amount-box span { color: #718096; font-size: 13px; }
+        .amount-box strong { display: block; margin-top: 6px; color: #d71920; font-size: 34px; letter-spacing: -.5px; }
+        .rows { padding: 6px 20px 10px; }
+        .row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid #eef1f6; font-size: 14px; }
+        .row:last-child { border-bottom: 0; }
+        .row .l { color: #718096; flex-shrink: 0; }
+        .row .v { text-align: right; font-weight: 600; word-break: break-word; }
+        .notice { margin: 14px 16px 0; padding: 11px 14px; border-radius: 10px; background: #fff6d9; color: #8a5a00; font-size: 12.5px; line-height: 1.45; }
+        .actions { margin-top: auto; padding: 18px 16px 24px; display: grid; gap: 10px; }
+        .btn { display: block; width: 100%; padding: 15px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .btn-primary { background: linear-gradient(135deg, #075ca8, #0a7bd6); color: #fff; box-shadow: 0 4px 12px rgba(7, 92, 168, .35); }
+        .btn-ghost { background: transparent; color: #d71920; font-size: 14px; padding: 10px; }
+        .btn:active { transform: scale(.98); }
+        .btn.loading { opacity: .7; pointer-events: none; }
+        .result { text-align: center; padding: 34px 24px 10px; }
+        .icon { width: 84px; height: 84px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 44px; color: #fff; animation: pop .45s ease-out; }
+        .icon.ok { background: #16a34a; box-shadow: 0 0 0 10px #dcfce7; }
+        .icon.bad { background: #dc2626; box-shadow: 0 0 0 10px #fee2e2; }
+        .icon.info { background: #64748b; box-shadow: 0 0 0 10px #e2e8f0; }
+        .result h2 { margin: 0 0 6px; font-size: 21px; }
+        .result p { margin: 0; color: #64748b; font-size: 14px; }
+        .result .amt { display: block; margin-top: 12px; font-size: 28px; font-weight: 800; }
+        @@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="topbar">
+        <small>IRONFIT GYM · VNPAY QR</small>
+        <h1>@(completed ? "Kết quả giao dịch" : isPending ? "Xác nhận chuyển tiền" : "Thông tin giao dịch")</h1>
+    </div>
+
+    <div class="card">
+        @if (completed)
+        {
+            <div class="result">
+                <div class="icon @(succeeded ? "ok" : "bad")">@(succeeded ? "✓" : "✕")</div>
+                <h2>@(succeeded ? "Chuyển tiền thành công" : "Giao dịch thất bại")</h2>
+                <p>@(succeeded ? "Gói tập của bạn đã được kích hoạt." : "Không có khoản tiền nào bị trừ.")</p>
+                <strong class="amt" style="color:@(succeeded ? "#16a34a" : "#172033")">@Model.Payment.Amount.ToString("N0") ₫</strong>
+            </div>
+            <div class="rows">
+                <div class="row"><span class="l">Mã giao dịch</span><span class="v">#@Model.Payment.Id</span></div>
+                @if (!string.IsNullOrEmpty(Model.Payment.TransactionId))
+                {
+                    <div class="row"><span class="l">Mã tham chiếu</span><span class="v">@Model.Payment.TransactionId</span></div>
+                }
+                <div class="row"><span class="l">Thời gian</span><span class="v">@vnNow.ToString("HH:mm:ss dd/MM/yyyy")</span></div>
+            </div>
+        }
+        else if (!isPending)
+        {
+            var cancelled = status == "Cancelled";
+            <div class="result">
+                <div class="icon info">@(cancelled ? "⏻" : "i")</div>
+                <h2>@(cancelled ? "Giao dịch đã bị hủy" : "Giao dịch đã được xử lý")</h2>
+                <p>@(cancelled ? "Mã QR này đã hết hiệu lực." : "Trạng thái: " + status)</p>
+                <strong class="amt">@Model.Payment.Amount.ToString("N0") ₫</strong>
+            </div>
+            <div class="rows">
+                <div class="row"><span class="l">Mã giao dịch</span><span class="v">#@Model.Payment.Id</span></div>
+            </div>
+        }
+        else
+        {
+            <div class="amount-box">
+                <span>Số tiền chuyển</span>
+                <strong>@Model.Payment.Amount.ToString("N0") ₫</strong>
+            </div>
+            <div class="rows">
+                <div class="row"><span class="l">Người nhận</span><span class="v">IRONFIT GYM</span></div>
+                <div class="row"><span class="l">Nội dung</span><span class="v">@(string.IsNullOrWhiteSpace(Model.Payment.PaymentInfo) ? $"Thanh toán gói tập #{Model.Payment.MembershipId}" : Model.Payment.PaymentInfo)</span></div>
+                <div class="row"><span class="l">Mã giao dịch</span><span class="v">#@Model.Payment.Id</span></div>
+                <div class="row"><span class="l">Phí giao dịch</span><span class="v">Miễn phí</span></div>
+            </div>
+        }
+    </div>
+
+    @if (!completed && isPending)
+    {
+        <div class="notice">Đây là giao dịch mô phỏng (sandbox), không chuyển tiền thật. Vui lòng kiểm tra thông tin trước khi xác nhận.</div>
+        <form asp-action="MockConfirm" method="post" class="actions" id="confirmForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="token" value="@Model.Token" />
+            <button type="submit" name="succeeded" value="true" class="btn btn-primary" id="confirmBtn">Xác nhận chuyển tiền</button>
+            <button type="submit" name="succeeded" value="false" class="btn btn-ghost">Từ chối giao dịch</button>
+        </form>
+        <script>
+            document.getElementById('confirmForm').addEventListener('submit', function () {
+                var b = document.getElementById('confirmBtn');
+                b.classList.add('loading');
+                b.textContent = 'Đang xử lý...';
+            });
+        </script>
+    }
+    else
+    {
+        <div class="actions"><div style="text-align:center;color:#64748b;font-size:13px;">Bạn có thể đóng trang này và quay lại máy tính.</div></div>
+    }
+</div>
+</body>
+</html>
